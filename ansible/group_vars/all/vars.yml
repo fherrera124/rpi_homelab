@@ -16,5 +16,8 @@ hls_proxy_env:
   HLS_PORT: "8090"
   # Omitir la validacion de certificados del CDN de video.
   HLS_CDN_VERIFY_TLS: "false"
+  # Teles DLNA (nombre o IP, separadas por coma) que reciben el video como TS
+  # continuo porque no entienden HLS: la Samsung LED32 de la casa.
+  HLS_DLNA_TS_TVS: "[TV]Samsung LED32"
 # Clave de host de GitHub, de https://api.github.com/meta.
 github_ssh_host_key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl"
