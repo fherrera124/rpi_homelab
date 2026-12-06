@@ -1,5 +1,5 @@
 ---
-# hls-proxy, versión catalogo: proxy HLS para mandar películas a los
+# hls-proxy, el box (hls-box, antes catalogo): proxy HLS para mandar películas a los
 # Chromecast de la casa. Se sirve solo en la LAN, en el puerto de
 # hls_proxy_env (sin Nginx ni Cloudflare).
 #
@@ -65,7 +65,7 @@
 
 - name: Revisar si hls-proxy está instalado en el entorno virtual
   ansible.builtin.command:
-    cmd: .venv/bin/python -c "import hlsproxy.apps.catalogo"
+    cmd: .venv/bin/python -c "import hlsproxy.apps.box"
     chdir: "{{ hls_proxy_path }}"
   register: hls_proxy_import
   changed_when: false
@@ -88,18 +88,31 @@
     mode: '0644'
   register: hls_proxy_env_file
 
-- name: Consultar hls-catalogo en PM2
+# Hasta el 2026-12-06 el proceso se llamaba hls-catalogo. Si sigue en PM2 se
+# borra antes de levantar hls-box: los dos escuchan en el mismo puerto.
+- name: Consultar el hls-catalogo viejo en PM2
   ansible.builtin.command: pm2 describe hls-catalogo
+  register: hls_proxy_pm2_old
+  changed_when: false
+  failed_when: false
+
+- name: Quitar el hls-catalogo viejo de PM2
+  ansible.builtin.command: pm2 delete hls-catalogo
+  when: hls_proxy_pm2_old.rc == 0
+  register: hls_proxy_pm2_deleted
+
+- name: Consultar hls-box en PM2
+  ansible.builtin.command: pm2 describe hls-box
   register: hls_proxy_pm2
   changed_when: false
   failed_when: false
 
-- name: Levantar o reiniciar hls-catalogo en PM2
+- name: Levantar o reiniciar hls-box en PM2
   ansible.builtin.command:
     cmd: pm2 startOrRestart ecosystem.config.js --update-env
     chdir: "{{ hls_proxy_path }}"
   when: >-
-    hls_proxy_pm2.rc != 0 or hls_proxy_git.changed or hls_proxy_pip.changed
+    hls_proxy_pm2.rc != 0 or hls_proxy_pm2_deleted.changed or hls_proxy_git.changed or hls_proxy_pip.changed
     or hls_proxy_env_file.changed
   register: hls_proxy_pm2_start
 

@@ -674,8 +674,8 @@ paginación, filtros y borrado de las imágenes visibles. Ver el
 
 ## hls-proxy
 
-Proxy HLS para mandar películas a los Chromecast de la casa (versión
-catalogo de [hls-proxy](https://github.com/fherrera124/hls-proxy), repo
+Proxy HLS para mandar películas a los Chromecast de la casa (el box
+`hls-box` de [hls-proxy](https://github.com/fherrera124/hls-proxy), repo
 privado). Solo se usa dentro de la LAN: `http://192.168.100.47:8090/`. No
 pasa por Nginx ni por Cloudflare.
 
@@ -687,7 +687,9 @@ Lo instala `roles/03_apps/tasks/hls-proxy.yml`:
 - arma el `.venv` e instala con pip solo si cambió el código o falta la
   instalación (en la Pi 2 tarda unos 2 minutos y medio);
 - escribe `ecosystem.local.json` con la IP y el puerto (`hls_proxy_env` en
-  `group_vars/all/vars.yml`) y levanta `hls-catalogo` con el PM2 de root.
+  `group_vars/all/vars.yml`, con `HLS_CENTER_URL`) y levanta `hls-box` con el
+  PM2 de root (hasta el 2026-12-06 se llamaba `hls-catalogo`: el playbook lo
+  borra de PM2 si lo encuentra).
 
 Para actualizar solo hls-proxy, desde `ansible/`:
 
@@ -702,6 +704,6 @@ correrlo. La clave queda en `/root/.ssh`, que `teardown.sh` no borra: solo
 hay que volver a cargarla si se reinstala el sistema.
 
 ```bash
-sudo pm2 logs hls-catalogo
-sudo pm2 restart hls-catalogo
+sudo pm2 logs hls-box
+sudo pm2 restart hls-box
 ```
