@@ -22,5 +22,10 @@ tani_env:
   # El centro (tani-center, contenedor del servidor .27): las pantallas, los
   # perfiles y el plan de reproducción. Sin él, el box no reproduce nada.
   TANI_CENTER_URL: "http://192.168.100.27:8095"
+  # vidrift como fuente de respaldo, con la huella TLS de Chrome por
+  # curl-impersonate (binario instalado a mano en la Pi).
+  TANI_VIDRIFT: "true"
+  TANI_VIDRIFT_IMPERSONATE: "chrome142"
+  TANI_CURL_IMPERSONATE_PATH: "/usr/local/bin/curl-impersonate"
 # Clave de host de GitHub, de https://api.github.com/meta.
 github_ssh_host_key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl"
