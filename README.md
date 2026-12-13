@@ -675,8 +675,9 @@ paginación, filtros y borrado de las imágenes visibles. Ver el
 ## hls-proxy
 
 Proxy HLS para mandar películas a los Chromecast de la casa (el box
-`hls-box` de [hls-proxy](https://github.com/fherrera124/hls-proxy), repo
-privado). Solo se usa dentro de la LAN: `http://192.168.100.47:8090/`. No
+`hls-box` de [Tani](https://github.com/fherrera124/tani), repo privado; antes
+se llamaba hls-proxy, y el rol, las variables `hls_proxy_*`, el tag y la carpeta
+del clon conservan ese nombre). Solo se usa dentro de la LAN: `http://192.168.100.47:8090/`. No
 pasa por Nginx ni por Cloudflare.
 
 Lo instala `roles/03_apps/tasks/hls-proxy.yml`:
@@ -691,7 +692,7 @@ Lo instala `roles/03_apps/tasks/hls-proxy.yml`:
   PM2 de root (hasta el 2026-12-06 se llamaba `hls-catalogo`: el playbook lo
   borra de PM2 si lo encuentra).
 
-Para actualizar solo hls-proxy, desde `ansible/`:
+Para actualizar solo Tani, desde `ansible/`:
 
 ```bash
 ansible-playbook site.yml --tags hls-proxy --ask-vault-pass
@@ -699,7 +700,7 @@ ansible-playbook site.yml --tags hls-proxy --ask-vault-pass
 
 **Primera instalación:** si la deploy key no está cargada en GitHub, el
 playbook falla al clonar y muestra la clave pública. Cargarla en el repo
-hls-proxy (Settings > Deploy keys, sin permiso de escritura) y volver a
+tani (Settings > Deploy keys, sin permiso de escritura) y volver a
 correrlo. La clave queda en `/root/.ssh`, que `teardown.sh` no borra: solo
 hay que volver a cargarla si se reinstala el sistema.
 

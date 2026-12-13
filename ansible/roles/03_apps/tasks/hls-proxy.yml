@@ -52,7 +52,7 @@
       ansible.builtin.fail:
         msg: >-
           No se pudo clonar {{ hls_proxy_repo }}: {{ ansible_failed_result.msg | default('') }}
-          Si es la primera instalación, cargar esta clave en GitHub (repo hls-proxy,
+          Si es la primera instalación, cargar esta clave en GitHub (repo tani,
           Settings > Deploy keys, sin permiso de escritura) y volver a correr el playbook:
           {{ hls_proxy_public_key.content | b64decode | trim }}
 
@@ -63,9 +63,9 @@
     creates: "{{ hls_proxy_path }}/.venv/bin/python"
   register: hls_proxy_venv
 
-- name: Revisar si hls-proxy está instalado en el entorno virtual
+- name: Revisar si Tani está instalado en el entorno virtual
   ansible.builtin.command:
-    cmd: .venv/bin/python -c "import hlsproxy.apps.box"
+    cmd: .venv/bin/python -c "import tani.apps.box"
     chdir: "{{ hls_proxy_path }}"
   register: hls_proxy_import
   changed_when: false
@@ -73,7 +73,7 @@
 
 # En la Pi 2 tarda unos 2 minutos y medio: solo cuando cambió el código o
 # falta la instalación.
-- name: Instalar hls-proxy y sus dependencias (hls-proxy)
+- name: Instalar Tani y sus dependencias (hls-proxy)
   ansible.builtin.command:
     cmd: .venv/bin/pip install --progress-bar off -e .
     chdir: "{{ hls_proxy_path }}"

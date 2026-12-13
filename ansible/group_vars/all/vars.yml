@@ -2,13 +2,13 @@ homelab_path: "/opt/rpi_homelab"
 main_domain: "tunegociosmart.com.ar"
 delegate_target: "http://192.168.100.27:8000"
 
-# hls-proxy (el box, hls-box). Repo privado: se clona con deploy key por el
+# Tani (repo tani; el box, hls-box). Repo privado: se clona con deploy key por el
 # puerto 443 de GitHub. Ver roles/03_apps/tasks/hls-proxy.yml.
-hls_proxy_repo: "ssh://git@ssh.github.com:443/fherrera124/hls-proxy.git"
+hls_proxy_repo: "ssh://git@ssh.github.com:443/fherrera124/tani.git"
 hls_proxy_version: "main"
 hls_proxy_path: "{{ homelab_path }}/apps/hls-proxy"
 hls_proxy_deploy_key: "/root/.ssh/hls-proxy_deploy"
-# Variables HLS_* de la Pi (ver README de hls-proxy).
+# Variables HLS_* de la Pi (ver README de Tani).
 hls_proxy_env:
   # IP con la que la tele llega al server.
   HLS_PUBLIC_HOST: "{{ ansible_facts['default_ipv4']['address'] }}"
