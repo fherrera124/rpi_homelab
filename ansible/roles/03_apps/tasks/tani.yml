@@ -80,6 +80,48 @@
   when: tani_venv.changed or tani_git.changed or tani_import.rc != 0
   register: tani_pip
 
+# curl-impersonate: el binario del release (suma fija), en una carpeta con la
+# versión y copiado a donde apunta TANI_CURL_IMPERSONATE_PATH.
+- name: Elegir el curl-impersonate de esta arquitectura (Tani)
+  ansible.builtin.assert:
+    that: tani_curl_arch in tani_curl_impersonate_by_arch
+    fail_msg: >-
+      No hay curl-impersonate para la arquitectura {{ tani_curl_arch }}
+      (hay: {{ tani_curl_impersonate_by_arch | list | join(', ') }}).
+    quiet: true
+  vars:
+    tani_curl_arch: "{{ ansible_facts['architecture'] }}"
+
+- name: Crear la carpeta de curl-impersonate (Tani)
+  ansible.builtin.file:
+    path: "{{ tani_curl_impersonate_dir }}/{{ tani_curl_impersonate_version }}"
+    state: directory
+    mode: '0755'
+
+- name: Bajar curl-impersonate (Tani)
+  ansible.builtin.get_url:
+    url: "https://github.com/lexiforest/curl-impersonate/releases/download/v{{ tani_curl_impersonate_version }}/curl-impersonate-v{{ tani_curl_impersonate_version }}.{{ tani_curl_impersonate_by_arch[ansible_facts['architecture']].triple }}.tar.gz"
+    dest: "{{ tani_curl_impersonate_dir }}/{{ tani_curl_impersonate_version }}/curl-impersonate.tar.gz"
+    checksum: "sha256:{{ tani_curl_impersonate_by_arch[ansible_facts['architecture']].sha256 }}"
+    mode: '0644'
+
+- name: Sacar el binario de curl-impersonate (Tani)
+  ansible.builtin.unarchive:
+    src: "{{ tani_curl_impersonate_dir }}/{{ tani_curl_impersonate_version }}/curl-impersonate.tar.gz"
+    dest: "{{ tani_curl_impersonate_dir }}/{{ tani_curl_impersonate_version }}"
+    remote_src: true
+    include:
+      - curl-impersonate
+    creates: "{{ tani_curl_impersonate_dir }}/{{ tani_curl_impersonate_version }}/curl-impersonate"
+
+- name: Instalar curl-impersonate en /usr/local/bin (Tani)
+  ansible.builtin.copy:
+    src: "{{ tani_curl_impersonate_dir }}/{{ tani_curl_impersonate_version }}/curl-impersonate"
+    dest: "{{ tani_env.TANI_CURL_IMPERSONATE_PATH }}"
+    remote_src: true
+    mode: '0755'
+  register: tani_curl_impersonate
+
 # ecosystem.config.js (del repo) lee de acá las variables TANI_* de la Pi.
 - name: Escribir variables de la Pi para PM2 (Tani)
   ansible.builtin.copy:
@@ -100,7 +142,7 @@
     chdir: "{{ tani_path }}"
   when: >-
     tani_pm2.rc != 0 or tani_git.changed or tani_pip.changed
-    or tani_env_file.changed
+    or tani_env_file.changed or tani_curl_impersonate.changed
   register: tani_pm2_start
 
 - name: Guardar estado de PM2 para reinicios (Tani)

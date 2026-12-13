@@ -688,7 +688,12 @@ Lo instala `roles/03_apps/tasks/tani.yml`:
   instalación (en la Pi 2 tarda unos 2 minutos y medio);
 - escribe `ecosystem.local.json` con la IP y el puerto (`tani_env` en
   `group_vars/all/vars.yml`, con `TANI_CENTER_URL`) y levanta `tani-box` con el
-  PM2 de root.
+  PM2 de root;
+- baja curl-impersonate del release (con la suma fija) y lo deja en
+  `/usr/local/bin/curl-impersonate`, para vimeos y vidrift. Elige el binario por
+  arquitectura: `armv7l` (Pi 2, o Pi 3 con sistema de 32 bits) o `aarch64` (Pi 3 o 4
+  con sistema de 64 bits). Para subir de versión, cambiar `tani_curl_impersonate_*`
+  en `group_vars/all/vars.yml`.
 
 Para actualizar solo Tani, desde `ansible/`:
 

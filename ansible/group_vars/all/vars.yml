@@ -8,6 +8,20 @@ tani_repo: "ssh://git@ssh.github.com:443/fherrera124/tani.git"
 tani_version: "main"
 tani_path: "{{ homelab_path }}/apps/tani"
 tani_deploy_key: "/root/.ssh/tani_deploy"
+# curl-impersonate (github.com/lexiforest/curl-impersonate): curl con el saludo
+# TLS de Chrome, para vimeos/vidrift. Se baja del release, con la suma fija,
+# según la arquitectura de la Pi: armv7l (Pi 2, o Pi 3 con sistema de 32 bits)
+# o aarch64 (Pi 3 o 4 con sistema de 64 bits). Para subir de versión, cambiar
+# la versión y las dos sumas (el campo "digest" de cada archivo del release).
+tani_curl_impersonate_version: "2.3.3"
+tani_curl_impersonate_dir: "/opt/curl-impersonate"
+tani_curl_impersonate_by_arch:
+  armv7l:
+    triple: "arm-linux-gnueabihf"
+    sha256: "7b830b4514c02e71dc253bfc5cd7a8fde2147dc4aa560691244aa489c6d0772f"
+  aarch64:
+    triple: "aarch64-linux-gnu"
+    sha256: "5b4ab3791832a567b4b81a8abaaf469e6fef4a7b39a43f2d9b12b7cd47c71dd7"
 # Variables TANI_* de la Pi (ver README de Tani).
 tani_env:
   # IP con la que la tele llega al server.
@@ -23,7 +37,7 @@ tani_env:
   # perfiles y el plan de reproducción. Sin él, el box no reproduce nada.
   TANI_CENTER_URL: "http://192.168.100.27:8095"
   # vidrift como fuente de respaldo, con la huella TLS de Chrome por
-  # curl-impersonate (binario instalado a mano en la Pi).
+  # curl-impersonate (lo instala el rol, ver tani_curl_impersonate_*).
   TANI_VIDRIFT: "true"
   TANI_VIDRIFT_IMPERSONATE: "chrome142"
   TANI_CURL_IMPERSONATE_PATH: "/usr/local/bin/curl-impersonate"
