@@ -1,0 +1,108 @@
+---
+# Tani, el box (tani-box, antes catalogo): proxy HLS para mandar películas a los
+# Chromecast de la casa. Se sirve solo en la LAN, en el puerto de
+# tani_env (sin Nginx ni Cloudflare).
+#
+# El repo es privado: se clona con una deploy key de solo lectura que se
+# genera en la Pi. La primera vez hay que cargarla en GitHub; si falta, la
+# tarea de clonado falla y muestra la clave.
+
+- name: Instalar dependencias del sistema (Tani)
+  ansible.builtin.apt:
+    pkg:
+      - git
+      - python3-venv
+    state: present
+
+- name: Asegurar directorio SSH de root (Tani)
+  ansible.builtin.file:
+    path: /root/.ssh
+    state: directory
+    mode: '0700'
+
+- name: Generar deploy key de solo lectura (Tani)
+  ansible.builtin.command:
+    cmd: ssh-keygen -t ed25519 -N "" -C "tani deploy {{ ansible_facts['hostname'] }}" -f {{ tani_deploy_key }}
+    creates: "{{ tani_deploy_key }}"
+
+# Desde la red de la casa el puerto 22 de GitHub está bloqueado: se clona
+# por ssh.github.com:443, que tiene la misma clave de host.
+- name: Registrar la clave de host de GitHub en el puerto 443 (Tani)
+  ansible.builtin.known_hosts:
+    path: /root/.ssh/known_hosts
+    name: "[ssh.github.com]:443"
+    key: "[ssh.github.com]:443 {{ github_ssh_host_key }}"
+
+- name: Clonar o actualizar el repositorio (Tani)
+  block:
+    - name: Clonar o actualizar el repositorio (Tani)
+      ansible.builtin.git:
+        repo: "{{ tani_repo }}"
+        dest: "{{ tani_path }}"
+        version: "{{ tani_version }}"
+        key_file: "{{ tani_deploy_key }}"
+      register: tani_git
+  rescue:
+    - name: Leer la deploy key pública (Tani)
+      ansible.builtin.slurp:
+        src: "{{ tani_deploy_key }}.pub"
+      register: tani_public_key
+
+    - name: Pedir que se cargue la deploy key en GitHub (Tani)
+      ansible.builtin.fail:
+        msg: >-
+          No se pudo clonar {{ tani_repo }}: {{ ansible_failed_result.msg | default('') }}
+          Si es la primera instalación, cargar esta clave en GitHub (repo tani,
+          Settings > Deploy keys, sin permiso de escritura) y volver a correr el playbook:
+          {{ tani_public_key.content | b64decode | trim }}
+
+- name: Crear entorno virtual de Python (Tani)
+  ansible.builtin.command:
+    cmd: python3 -m venv .venv
+    chdir: "{{ tani_path }}"
+    creates: "{{ tani_path }}/.venv/bin/python"
+  register: tani_venv
+
+- name: Revisar si Tani está instalado en el entorno virtual
+  ansible.builtin.command:
+    cmd: .venv/bin/python -c "import tani.apps.box"
+    chdir: "{{ tani_path }}"
+  register: tani_import
+  changed_when: false
+  failed_when: false
+
+# En la Pi 2 tarda unos 2 minutos y medio: solo cuando cambió el código o
+# falta la instalación.
+- name: Instalar Tani y sus dependencias (Tani)
+  ansible.builtin.command:
+    cmd: .venv/bin/pip install --progress-bar off -e .
+    chdir: "{{ tani_path }}"
+  when: tani_venv.changed or tani_git.changed or tani_import.rc != 0
+  register: tani_pip
+
+# ecosystem.config.js (del repo) lee de acá las variables TANI_* de la Pi.
+- name: Escribir variables de la Pi para PM2 (Tani)
+  ansible.builtin.copy:
+    dest: "{{ tani_path }}/ecosystem.local.json"
+    content: "{{ tani_env | to_nice_json }}\n"
+    mode: '0644'
+  register: tani_env_file
+
+- name: Consultar tani-box en PM2
+  ansible.builtin.command: pm2 describe tani-box
+  register: tani_pm2
+  changed_when: false
+  failed_when: false
+
+- name: Levantar o reiniciar tani-box en PM2
+  ansible.builtin.command:
+    cmd: pm2 startOrRestart ecosystem.config.js --update-env
+    chdir: "{{ tani_path }}"
+  when: >-
+    tani_pm2.rc != 0 or tani_git.changed or tani_pip.changed
+    or tani_env_file.changed
+  register: tani_pm2_start
+
+- name: Guardar estado de PM2 para reinicios (Tani)
+  ansible.builtin.command: pm2 save
+  when: tani_pm2_start.changed

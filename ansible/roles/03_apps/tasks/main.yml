@@ -78,6 +78,6 @@
   ansible.builtin.command: pm2 save
   when: monitor_app_started.changed or monitor_app_restarted.changed
 
-- name: Instalar hls-proxy
-  ansible.builtin.import_tasks: hls-proxy.yml
-  tags: hls-proxy
+- name: Instalar Tani
+  ansible.builtin.import_tasks: tani.yml
+  tags: tani

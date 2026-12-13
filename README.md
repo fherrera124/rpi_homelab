@@ -672,30 +672,28 @@ El código que despliega Ansible está en `apps/monitor-app/`. La galería inclu
 paginación, filtros y borrado de las imágenes visibles. Ver el
 [detalle de funcionamiento, despliegue y pruebas](apps/monitor-app/README.md).
 
-## hls-proxy
+## Tani
 
 Proxy HLS para mandar películas a los Chromecast de la casa (el box
-`hls-box` de [Tani](https://github.com/fherrera124/tani), repo privado; antes
-se llamaba hls-proxy, y el rol, las variables `hls_proxy_*`, el tag y la carpeta
-del clon conservan ese nombre). Solo se usa dentro de la LAN: `http://192.168.100.47:8090/`. No
-pasa por Nginx ni por Cloudflare.
+`tani-box` de [Tani](https://github.com/fherrera124/tani), repo privado). Solo
+se usa dentro de la LAN: `http://192.168.100.47:8090/`. No pasa por Nginx ni
+por Cloudflare.
 
-Lo instala `roles/03_apps/tasks/hls-proxy.yml`:
+Lo instala `roles/03_apps/tasks/tani.yml`:
 
-- clona el repo en `/opt/rpi_homelab/apps/hls-proxy` con una deploy key de
-  solo lectura (`/root/.ssh/hls-proxy_deploy`), por `ssh.github.com:443`
+- clona el repo en `/opt/rpi_homelab/apps/tani` con una deploy key de
+  solo lectura (`/root/.ssh/tani_deploy`), por `ssh.github.com:443`
   porque desde la casa el puerto 22 de GitHub está bloqueado;
 - arma el `.venv` e instala con pip solo si cambió el código o falta la
   instalación (en la Pi 2 tarda unos 2 minutos y medio);
-- escribe `ecosystem.local.json` con la IP y el puerto (`hls_proxy_env` en
-  `group_vars/all/vars.yml`, con `HLS_CENTER_URL`) y levanta `hls-box` con el
-  PM2 de root (hasta el 2026-12-06 se llamaba `hls-catalogo`: el playbook lo
-  borra de PM2 si lo encuentra).
+- escribe `ecosystem.local.json` con la IP y el puerto (`tani_env` en
+  `group_vars/all/vars.yml`, con `TANI_CENTER_URL`) y levanta `tani-box` con el
+  PM2 de root.
 
 Para actualizar solo Tani, desde `ansible/`:
 
 ```bash
-ansible-playbook site.yml --tags hls-proxy --ask-vault-pass
+ansible-playbook site.yml --tags tani --ask-vault-pass
 ```
 
 **Primera instalación:** si la deploy key no está cargada en GitHub, el
@@ -705,6 +703,6 @@ correrlo. La clave queda en `/root/.ssh`, que `teardown.sh` no borra: solo
 hay que volver a cargarla si se reinstala el sistema.
 
 ```bash
-sudo pm2 logs hls-box
-sudo pm2 restart hls-box
+sudo pm2 logs tani-box
+sudo pm2 restart tani-box
 ```

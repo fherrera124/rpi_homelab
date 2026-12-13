@@ -2,26 +2,25 @@ homelab_path: "/opt/rpi_homelab"
 main_domain: "tunegociosmart.com.ar"
 delegate_target: "http://192.168.100.27:8000"
 
-# Tani (repo tani; el box, hls-box). Repo privado: se clona con deploy key por el
-# puerto 443 de GitHub. Ver roles/03_apps/tasks/hls-proxy.yml.
-hls_proxy_repo: "ssh://git@ssh.github.com:443/fherrera124/tani.git"
-hls_proxy_version: "main"
-hls_proxy_path: "{{ homelab_path }}/apps/hls-proxy"
-hls_proxy_deploy_key: "/root/.ssh/hls-proxy_deploy"
-# Variables HLS_* de la Pi (ver README de Tani).
-hls_proxy_env:
+# Tani (repo tani; el box, tani-box). Repo privado: se clona con deploy key por el
+# puerto 443 de GitHub. Ver roles/03_apps/tasks/tani.yml.
+tani_repo: "ssh://git@ssh.github.com:443/fherrera124/tani.git"
+tani_version: "main"
+tani_path: "{{ homelab_path }}/apps/tani"
+tani_deploy_key: "/root/.ssh/tani_deploy"
+# Variables TANI_* de la Pi (ver README de Tani).
+tani_env:
   # IP con la que la tele llega al server.
-  HLS_PUBLIC_HOST: "{{ ansible_facts['default_ipv4']['address'] }}"
+  TANI_PUBLIC_HOST: "{{ ansible_facts['default_ipv4']['address'] }}"
   # 8080 lo usa monitor-app.
-  HLS_PORT: "8090"
+  TANI_PORT: "8090"
   # Omitir la validacion de certificados del CDN de video.
-  HLS_CDN_VERIFY_TLS: "false"
+  TANI_CDN_VERIFY_TLS: "false"
   # Teles DLNA (nombre o IP, separadas por coma) que reciben el video como TS
   # continuo porque no entienden HLS: la Samsung LED32 de la casa.
-  HLS_DLNA_TS_TVS: "[TV]Samsung LED32"
-  # El centro (hls-center, contenedor del servidor .27): las pantallas, los
-  # perfiles y el plan de reproducción. Sin él, el box no reproduce nada. Antes
-  # de 2026-12-06 se llamaba HLS_INDEX_URL y se agregaba a mano en la Pi.
-  HLS_CENTER_URL: "http://192.168.100.27:8095"
+  TANI_DLNA_TS_TVS: "[TV]Samsung LED32"
+  # El centro (tani-center, contenedor del servidor .27): las pantallas, los
+  # perfiles y el plan de reproducción. Sin él, el box no reproduce nada.
+  TANI_CENTER_URL: "http://192.168.100.27:8095"
 # Clave de host de GitHub, de https://api.github.com/meta.
 github_ssh_host_key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl"
