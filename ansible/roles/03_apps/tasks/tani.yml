@@ -101,18 +101,20 @@
 - name: Bajar curl-impersonate (Tani)
   ansible.builtin.get_url:
     url: "https://github.com/lexiforest/curl-impersonate/releases/download/v{{ tani_curl_impersonate_version }}/curl-impersonate-v{{ tani_curl_impersonate_version }}.{{ tani_curl_impersonate_by_arch[ansible_facts['architecture']].triple }}.tar.gz"
-    dest: "{{ tani_curl_impersonate_dir }}/{{ tani_curl_impersonate_version }}/curl-impersonate.tar.gz"
+    dest: "/var/cache/tani-curl-impersonate-{{ tani_curl_impersonate_version }}-{{ tani_curl_impersonate_by_arch[ansible_facts['architecture']].triple }}.tar.gz"
     checksum: "sha256:{{ tani_curl_impersonate_by_arch[ansible_facts['architecture']].sha256 }}"
     mode: '0644'
 
 - name: Sacar el binario de curl-impersonate (Tani)
   ansible.builtin.unarchive:
-    src: "{{ tani_curl_impersonate_dir }}/{{ tani_curl_impersonate_version }}/curl-impersonate.tar.gz"
+    src: "/var/cache/tani-curl-impersonate-{{ tani_curl_impersonate_version }}-{{ tani_curl_impersonate_by_arch[ansible_facts['architecture']].triple }}.tar.gz"
     dest: "{{ tani_curl_impersonate_dir }}/{{ tani_curl_impersonate_version }}"
     remote_src: true
     include:
       - curl-impersonate
     creates: "{{ tani_curl_impersonate_dir }}/{{ tani_curl_impersonate_version }}/curl-impersonate"
+  # Con --check, la primera vez, la carpeta y la descarga todavía no existen.
+  ignore_errors: "{{ ansible_check_mode }}"
 
 - name: Instalar curl-impersonate en /usr/local/bin (Tani)
   ansible.builtin.copy:
@@ -121,6 +123,7 @@
     remote_src: true
     mode: '0755'
   register: tani_curl_impersonate
+  ignore_errors: "{{ ansible_check_mode }}"
 
 # ecosystem.config.js (del repo) lee de acá las variables TANI_* de la Pi.
 - name: Escribir variables de la Pi para PM2 (Tani)
