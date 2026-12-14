@@ -83,6 +83,7 @@
     - portfolio
     - monitor-app
     - delegate
+    - center
     - snapcast
   notify: Recargar Nginx
 
@@ -107,6 +108,7 @@
     - portfolio
     - monitor-app
     - delegate
+    - center
     - snapcast
   notify: Recargar Nginx
 
