@@ -74,6 +74,13 @@
     mode: '0644'
   notify: Recargar Nginx
 
+- name: Carpeta de la APK de Tani (la deja a mano quien publica una version)
+  ansible.builtin.file:
+    path: /var/www/tani-app
+    state: directory
+    owner: "{{ ansible_user }}"
+    mode: '0755'
+
 - name: Compilar plantillas de Nginx
   ansible.builtin.template:
     src: "nginx/{{ item }}.j2"

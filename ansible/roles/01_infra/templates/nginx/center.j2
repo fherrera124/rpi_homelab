@@ -4,6 +4,9 @@
 # Cloudflare, para los equipos de otras casas. Solo pasan las rutas que usa un
 # equipo: la pagina de administracion (/) y las que muestran datos de todos los
 # equipos (/v1/boxes, problems, health, errors, sources) quedan solo en la LAN.
+# Tambien se descarga la APK de la app de Android (/descargas/tani-N.apk, con
+# N el numero de version: Cloudflare guarda los .apk, un nombre nuevo por
+# version evita servir una vieja). La APK se deja a mano en /var/www/tani-app.
 
 # Intentos de inicio de sesion por IP.
 limit_req_zone $binary_remote_addr zone=center_login:1m rate=5r/m;
@@ -37,6 +40,12 @@ server {
 
     location ~ ^/(v1/(version|me|playable|play|players|next|telemetry)$|v1/me/|api/) {
         proxy_pass {{ center_target }};
+    }
+
+    # Solo archivos tani-<numero>.apk, sin listado de la carpeta.
+    location ~ ^/descargas/(tani-[0-9]+\.apk)$ {
+        alias /var/www/tani-app/$1;
+        default_type application/vnd.android.package-archive;
     }
 
     location / {
