@@ -81,6 +81,14 @@
     owner: "{{ ansible_user }}"
     mode: '0755'
 
+- name: Carpeta de la pagina de Tani (la deja a mano quien la publica)
+  ansible.builtin.file:
+    path: /var/www/tani-web
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
 - name: Compilar plantillas de Nginx
   ansible.builtin.template:
     src: "nginx/{{ item }}.j2"
@@ -90,7 +98,7 @@
     - portfolio
     - monitor-app
     - delegate
-    - center
+    - tani
     - snapcast
   notify: Recargar Nginx
 
@@ -115,8 +123,17 @@
     - portfolio
     - monitor-app
     - delegate
-    - center
+    - tani
     - snapcast
+  notify: Recargar Nginx
+
+- name: Quitar el sitio viejo del centro (center.tunegociosmart.com.ar, ya no existe)
+  ansible.builtin.file:
+    path: "/etc/nginx/{{ item }}/center"
+    state: absent
+  loop:
+    - sites-enabled
+    - sites-available
   notify: Recargar Nginx
 
 - name: Activar sitio de Nginx para la Sangean (Symlink)

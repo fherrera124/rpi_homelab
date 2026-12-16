@@ -1,7 +1,7 @@
 homelab_path: "/opt/rpi_homelab"
 main_domain: "tunegociosmart.com.ar"
 delegate_target: "http://192.168.100.27:8000"
-center_host: "center.{{ main_domain }}"
+tani_host: "tani.{{ main_domain }}"
 center_target: "http://192.168.100.27:8095"
 
 # Tani (repo tani; el box, tani-box). Repo privado: se clona con deploy key por el

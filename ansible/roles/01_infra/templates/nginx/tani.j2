@@ -1,0 +1,82 @@
+# Ansible managed
+#
+# Tani publicado por el tunel de Cloudflare, para los equipos de otras casas:
+#
+#   /           la pagina que promociona la app (estatica, /var/www/tani-web)
+#   /center/... el centro de Tani (en el 192.168.100.27); se le quita el prefijo
+#   /downloads/ las APK de la app de Android (/var/www/tani-app)
+#
+# Del centro solo pasan las rutas que usa un equipo: la pagina de administracion
+# y las que muestran datos de todos los equipos (/v1/boxes, problems, health,
+# errors, sources) quedan solo en la LAN.
+# De las APK: /downloads/tani-N.apk (N, el numero de version: Cloudflare guarda
+# los .apk, un nombre nuevo por version evita servir una vieja) y
+# /downloads/tani.apk, un enlace a la ultima que se actualiza al publicar. La APK
+# y el enlace se dejan a mano en /var/www/tani-app; la pagina, en /var/www/tani-web.
+
+# Intentos de inicio de sesion por IP.
+limit_req_zone $binary_remote_addr zone=tani_login:1m rate=5r/m;
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name {{ tani_host }};
+
+    # cloudflared llega desde esta misma maquina y trae la IP de quien pide.
+    # De otro origen no se cree la cabecera.
+    set_real_ip_from 127.0.0.1;
+    set_real_ip_from ::1;
+    real_ip_header CF-Connecting-IP;
+
+    # Sin HTTPS hasta Cloudflare no se contesta: aca viajan claves y tokens.
+    if ($http_x_forwarded_proto != "https") {
+        return 403;
+    }
+
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto https;
+
+    # La pagina: solo el indice y su hoja de estilo.
+    location = / {
+        root /var/www/tani-web;
+        try_files /index.html =404;
+        add_header Cache-Control "no-cache";
+    }
+
+    location = /style.css {
+        root /var/www/tani-web;
+        add_header Cache-Control "no-cache";
+    }
+
+    # El centro cuelga de /center: el prefijo no llega al centro.
+    location = /center/v1/login {
+        limit_req zone=tani_login burst=4 nodelay;
+        limit_req_status 429;
+        rewrite ^/center/(.*)$ /$1 break;
+        proxy_pass {{ center_target }};
+    }
+
+    location ~ ^/center/(v1/(version|me|playable|play|players|next|telemetry)$|v1/me/|api/) {
+        rewrite ^/center/(.*)$ /$1 break;
+        proxy_pass {{ center_target }};
+    }
+
+    # La ultima APK, siempre en la misma direccion: que Cloudflare no la guarde.
+    location = /downloads/tani.apk {
+        alias /var/www/tani-app/tani.apk;
+        default_type application/vnd.android.package-archive;
+        add_header Cache-Control "no-store";
+    }
+
+    # Solo archivos tani-<numero>.apk, sin listado de la carpeta.
+    location ~ ^/downloads/(tani-[0-9]+\.apk)$ {
+        alias /var/www/tani-app/$1;
+        default_type application/vnd.android.package-archive;
+    }
+
+    location / {
+        return 404;
+    }
+}
