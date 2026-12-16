@@ -2,7 +2,8 @@
 #
 # Tani publicado por el tunel de Cloudflare, para los equipos de otras casas:
 #
-#   /           la pagina que promociona la app (estatica, /var/www/tani-web)
+#   /           la pagina que promociona la app (estatica, /var/www/tani-web:
+#               index.html, style.css, favicon, og.png, robots.txt e img/)
 #   /center/... el centro de Tani (en el 192.168.100.27); se le quita el prefijo
 #   /downloads/ las APK de la app de Android (/var/www/tani-app)
 #
@@ -13,6 +14,10 @@
 # los .apk, un nombre nuevo por version evita servir una vieja) y
 # /downloads/tani.apk, un enlace a la ultima que se actualiza al publicar. La APK
 # y el enlace se dejan a mano en /var/www/tani-app; la pagina, en /var/www/tani-web.
+# /downloads/tani.apk.sha256 es la huella de esa APK (se escribe junto con el enlace).
+#
+# Sin indexar: X-Robots-Tag en todo el sitio (add_header en un location tapa los del
+# server: por eso se repiten en cada location que pone sus propias cabeceras).
 
 # Intentos de inicio de sesion por IP.
 limit_req_zone $binary_remote_addr zone=tani_login:1m rate=5r/m;
@@ -33,21 +38,37 @@ server {
         return 403;
     }
 
+    # Todo el sitio: sin indexar y sin adivinar tipos.
+    add_header X-Robots-Tag "noindex, nofollow" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+
     proxy_set_header Host $host;
     proxy_set_header X-Real-IP $remote_addr;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_set_header X-Forwarded-Proto https;
 
-    # La pagina: solo el indice y su hoja de estilo.
+    # La pagina: el indice (HTML corto en cache) y sus archivos, uno por uno.
     location = / {
         root /var/www/tani-web;
         try_files /index.html =404;
-        add_header Cache-Control "no-cache";
+        add_header Cache-Control "public, max-age=300";
+        add_header X-Robots-Tag "noindex, nofollow" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+        add_header Content-Security-Policy "default-src 'none'; img-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" always;
+        add_header X-Frame-Options "DENY" always;
+        add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
     }
 
-    location = /style.css {
+    # Hoja de estilo, imagenes e iconos: un dia (al cambiar uno, cambia su nombre
+    # o el ?v= del HTML).
+    location ~ ^/(style\.css|favicon\.svg|og\.png|apple-touch-icon\.png|robots\.txt|img/[a-z0-9-]+\.(webp|png|svg))$ {
         root /var/www/tani-web;
-        add_header Cache-Control "no-cache";
+        add_header Cache-Control "public, max-age=86400";
+        add_header X-Robots-Tag "noindex, nofollow" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
     }
 
     # El centro cuelga de /center: el prefijo no llega al centro.
@@ -68,6 +89,17 @@ server {
         alias /var/www/tani-app/tani.apk;
         default_type application/vnd.android.package-archive;
         add_header Cache-Control "no-store";
+        add_header X-Robots-Tag "noindex, nofollow" always;
+        add_header X-Content-Type-Options "nosniff" always;
+    }
+
+    # La huella SHA-256 de esa APK ("<hash>  tani.apk"): cambia con cada version.
+    location = /downloads/tani.apk.sha256 {
+        alias /var/www/tani-app/tani.apk.sha256;
+        default_type text/plain;
+        add_header Cache-Control "no-store";
+        add_header X-Robots-Tag "noindex, nofollow" always;
+        add_header X-Content-Type-Options "nosniff" always;
     }
 
     # Solo archivos tani-<numero>.apk, sin listado de la carpeta.
