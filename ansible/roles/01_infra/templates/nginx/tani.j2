@@ -79,7 +79,7 @@ server {
         proxy_pass {{ center_target }};
     }
 
-    location ~ ^/center/(v1/(version|me|playable|play|players|next|telemetry)$|v1/me/|api/) {
+    location ~ ^/center/(v1/(version|me|playable|play|players|extract|next|telemetry)$|v1/me/|api/) {
         rewrite ^/center/(.*)$ /$1 break;
         proxy_pass {{ center_target }};
     }
